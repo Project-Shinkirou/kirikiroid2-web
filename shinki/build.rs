@@ -99,8 +99,9 @@ fn build() -> Result<(), Box<dyn std::error::Error>> {
     if !directory.join(lifecycle).is_file() {
         return Err("CMake did not produce lifecycle test library".into());
     }
-    let android_java = if android {
-        let output = if android_static { directory.join("Resources/android-host") } else { directory.join("android-host") };
+    // The standalone Android host has its own packaging job and receipt.
+    let android_java = if android_static {
+        let output = directory.join("Resources/android-host");
         println!("cargo:rerun-if-changed={}", adapter.join("android").display());
         shinki_kirikiroid2_web_android_host::stage(&output)?;
         Some(output)
@@ -112,6 +113,11 @@ fn build() -> Result<(), Box<dyn std::error::Error>> {
     } else {
         println!("cargo:rustc-link-search=native={}", directory.display());
         println!("cargo:rustc-link-lib={}={}", if static_link { "static" } else { "dylib" }, "shinki_emu_kirikiroid2_web");
+        if target == "x86_64-unknown-linux-gnu" {
+            println!("cargo:rustc-link-lib=stdc++");
+        } else if target.ends_with("-apple-darwin") {
+            println!("cargo:rustc-link-lib=c++");
+        }
         directory.join(library_name)
     };
     let mut manifest = CoreBuildManifest::new(

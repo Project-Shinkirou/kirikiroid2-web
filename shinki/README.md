@@ -41,6 +41,27 @@ iOS builds retain only the uniquely named query entry and record the actual `nat
 
 The Rust adapter uses edition 2024 and requires Rust 1.99 or newer.
 
+## Standalone producer CI
+
+`ShinkiEMU native core` builds and tests the fork's CMake adapter for
+Windows, Linux, macOS and Android, using the pinned CoreKit helper and
+`shinki/Cargo.lock`. The build receipt names the real shared library, not the
+Rust `rlib`. Windows keeps the overlay's shared fmt 11.2.0 ABI for coexistence
+with Impacto. Bison and the selected vcpkg FFmpeg build remain native inputs.
+
+Locally, initialize the `layerExImage` submodule, provision the target tools,
+and run `python -B .shinki/core-ci.py --target <triple> --mode standalone
+--out <directory-outside-checkout>` from the repository root. On a native
+desktop host the build tests the exported ABI and the existing lifecycle cases
+without starting a game. Android checks the linked ELF and its query export.
+
+Dispatch staging with a Git-tracked attribution approved by the release owner.
+That run resolves the runtime and notices from the native report; it neither
+allocates a release sequence nor uploads a public binary. The Android
+`shinki/android-host` producer has its own workflow, pinned Java/AAR and Kotlin
+closure, and receipt for Manager composition. Its files do not enter a
+standalone core ZIP.
+
 The Apple FFmpeg overlay configures before cleaning its first architecture;
 later architectures clean only an existing configured Makefile. The libarchive
 overlay declares its complete compression/XML dependency closure so cross
