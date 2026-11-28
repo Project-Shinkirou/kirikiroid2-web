@@ -84,20 +84,26 @@ The manifest tracks their notices separately under
 `licenses/kirikiroid2-web/android-java`.
 
 The `shinki-kirikiroid2-web-android-host` library stages these inputs from the
-same SHA-512-verified Cocos 3.17.2 and SDL 2.32.10 archives. From the fork root,
-stage them without an Android SDK, NDK, vcpkg, or core build:
+SHA-512-verified Cocos 3.17.2 and SDL 2.32.10 archives. The Android Java host CI
+workflow packages them without an Android SDK, NDK, vcpkg, or native build.
+To reproduce the CI artifact from a clean checkout of this fork, run:
 
 ```sh
-cargo run --locked --manifest-path shinki/android-host/Cargo.toml --example stage -- <output-dir>
+python3 shinki/android-host/package.py --expected-commit "$(git rev-parse HEAD)" /absolute/path/to/staging
 ```
 
-The staging command and native adapter share the same pinned download cache.
-Run the standalone staging regression with
+The output is `android-host/kirikiroid2-web/` under the staging directory.
+Its `host.json` records the checked-out commit and hashes of the Java, AIDL,
+JAR, and license files. The producer verifies the original notices byte for
+byte. The JNI contract stays a local build sidecar.
+
+For the standalone staging regression, set `SHINKI_EMU_WORK_ROOT` to an
+absolute cache path and run
 `cargo test --locked --manifest-path shinki/android-host/Cargo.toml --test stage`.
 
-The Java inputs include the core's implementation of the platform
-`AndroidActivityAdapter` interface. APK assembly can register it using the
-host library's `ACTIVITY_ADAPTER_CLASS`.
+The Java inputs implement the platform `AndroidActivityAdapter` interface.
+APK assembly reads the Activity class from `host.json`. Review the artifact
+and pin that receipt for Manager before consuming a new producer commit.
 
 SDL uses private `org.krkrsd.app`
 classes and Cocos uses `org.krkrc2dx.lib`; equal-width ELF class-name rewriting

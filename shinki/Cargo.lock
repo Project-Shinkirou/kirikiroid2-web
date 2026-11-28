@@ -1183,12 +1183,34 @@ dependencies = [
 ]
 
 [[package]]
+name = "shinki-emu-build"
+version = "0.1.0"
+source = "git+https://github.com/Project-Shinkirou/ShinkiEMU-CoreKit?rev=d3a78f6b55955f88fe878b16c972dbd0f784776d#d3a78f6b55955f88fe878b16c972dbd0f784776d"
+dependencies = [
+ "anyhow",
+ "cc",
+ "dunce",
+ "flate2",
+ "hex",
+ "object",
+ "pkg-config",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tar",
+ "tempfile",
+ "toml",
+ "zip",
+]
+
+[[package]]
 name = "shinki-emu-kirikiroid2-web"
 version = "0.1.0"
 dependencies = [
  "serde_json",
  "shinki-emu-abi",
- "shinki-emu-build",
+ "shinki-emu-build (git+https://github.com/Project-Shinkirou/ShinkiEMU?rev=d69096c0e192a4908074c256009f28a15cd5f9fe)",
  "shinki-kirikiroid2-web-android-host",
  "shlex 1.3.0",
 ]
@@ -1199,7 +1221,7 @@ version = "0.1.0"
 dependencies = [
  "flate2",
  "serde_json",
- "shinki-emu-build",
+ "shinki-emu-build (git+https://github.com/Project-Shinkirou/ShinkiEMU-CoreKit?rev=d3a78f6b55955f88fe878b16c972dbd0f784776d)",
  "tar",
  "tempfile",
 ]
