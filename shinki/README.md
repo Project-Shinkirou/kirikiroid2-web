@@ -92,6 +92,11 @@ To reproduce the CI artifact from a clean checkout of this fork, run:
 python3 shinki/android-host/package.py --expected-commit "$(git rev-parse HEAD)" /absolute/path/to/staging
 ```
 
+Use Rust 1.99.1 and Python 3.11 or later. To reuse the SHA-512-checked
+downloads, set `SHINKI_EMU_WORK_ROOT` to an absolute cache directory.
+On the public fork, CI uploads the host only when manually dispatched
+with `upload: true`.
+
 The output is `android-host/kirikiroid2-web/` under the staging directory.
 Its `host.json` records the checked-out commit and hashes of the Java, AIDL,
 JAR, and license files. The producer verifies the original notices byte for
