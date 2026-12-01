@@ -27,7 +27,7 @@ jobs:
     if: inputs.attribution == ''
     name: Build/test (${{ inputs.target }})
     runs-on: ${{ contains(inputs.target, 'windows') && 'windows-2022' || endsWith(inputs.target, '-apple-darwin') && 'macos-15-intel' || 'ubuntu-24.04' }}
-    timeout-minutes: 180
+    timeout-minutes: 330
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -45,9 +45,9 @@ jobs:
 
   stage:
     if: github.event_name == 'workflow_dispatch' && inputs.attribution != ''
-    uses: Project-Shinkirou/ShinkiEMU-CoreKit/.github/workflows/core-ci.yml@fbdd0aeb124eb1e5fa8c5f07929fe77464a35961
+    uses: Project-Shinkirou/ShinkiEMU-CoreKit/.github/workflows/core-ci.yml@5a6fb95f90bbca38546583f1c12776932f6a777d
     with:
-      corekit-rev: fbdd0aeb124eb1e5fa8c5f07929fe77464a35961
+      corekit-rev: 5a6fb95f90bbca38546583f1c12776932f6a777d
       runner: ${{ contains(inputs.target, 'windows') && 'windows-2022' || endsWith(inputs.target, '-apple-darwin') && 'macos-15-intel' || 'ubuntu-24.04' }}
       target: ${{ inputs.target }}
       mode: standalone
@@ -55,3 +55,4 @@ jobs:
       producer: shinki-emu-kirikiroid2-web
       attribution: ${{ inputs.attribution }}
       upload: false
+      timeout-minutes: 330

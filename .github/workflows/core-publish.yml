@@ -47,9 +47,9 @@ jobs:
       fail-fast: false
       matrix:
         target: ${{ fromJSON(needs.preflight.outputs.targets) }}
-    uses: Project-Shinkirou/ShinkiEMU-CoreKit/.github/workflows/core-ci.yml@fbdd0aeb124eb1e5fa8c5f07929fe77464a35961
+    uses: Project-Shinkirou/ShinkiEMU-CoreKit/.github/workflows/core-ci.yml@5a6fb95f90bbca38546583f1c12776932f6a777d
     with:
-      corekit-rev: fbdd0aeb124eb1e5fa8c5f07929fe77464a35961
+      corekit-rev: 5a6fb95f90bbca38546583f1c12776932f6a777d
       runner: ${{ matrix.target == 'x86_64-pc-windows-msvc' && 'windows-2022' || endsWith(matrix.target, '-apple-darwin') && 'macos-15-intel' || 'ubuntu-24.04' }}
       target: ${{ matrix.target }}
       mode: standalone
@@ -57,6 +57,7 @@ jobs:
       producer: shinki-emu-kirikiroid2-web
       attribution: ${{ needs.preflight.outputs.attribution }}
       upload: true
+      timeout-minutes: 330
 
   publish:
     needs: [preflight, stage]

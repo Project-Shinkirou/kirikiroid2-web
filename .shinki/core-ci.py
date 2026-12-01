@@ -152,6 +152,13 @@ def prepare(target, mode, out):
         run(["brew", "install", *APPLE_PACKAGES.split()])
         bison = subprocess.check_output(["brew", "--prefix", "bison"], text=True).strip()
         env["BISON_EXECUTABLE"] = str(Path(bison) / "bin/bison")
+        libtool = Path(subprocess.check_output(["brew", "--prefix", "libtool"], text=True).strip())
+        macros = str(libtool / "share/aclocal")
+        env["ACLOCAL_PATH"] = os.pathsep.join(filter(None, [macros, env.get("ACLOCAL_PATH")]))
+        env["LIBTOOLIZE"] = str(libtool / "bin/glibtoolize")
+        env["VCPKG_KEEP_ENV_VARS"] = ";".join(filter(None, [
+            env.get("VCPKG_KEEP_ENV_VARS"), "ACLOCAL_PATH", "LIBTOOLIZE",
+        ]))
     # rustup itself must be able to run before the selected toolchain exists.
     run(["rustup", "toolchain", "install", RUST, "--profile", "minimal", "--no-self-update"])
     run(["rustup", "target", "add", "--toolchain", RUST, target], env=env)
