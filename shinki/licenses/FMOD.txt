@@ -31,6 +31,11 @@ of this libfmod runtime and stated that the source library uses MIT. This is
 the project's publication authorization; it does not replace Firelight's
 copyright, supply an absent historical EULA, or relicense the FMOD SDK as MIT.
 
+On 2026-12-01 the project owner reaffirmed approval to redistribute this
+exact incumbent FMOD build as libfmod.so.6 in the KiriKiri Web Linux package
+only. This approval does not extend to other packages, platforms or FMOD
+builds. The original historical Firelight EULA remains unavailable.
+
 Rebuilding and relinking:
 The corresponding ShinkiEMU sources bundle retains the exact original Cocos
 source archive, external dependency archive and vcpkg overlay recipes/patches
