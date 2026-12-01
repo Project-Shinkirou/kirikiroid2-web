@@ -58,6 +58,10 @@ fn build() -> Result<(), Box<dyn std::error::Error>> {
     if target == "x86_64-pc-windows-msvc" { definitions.push(("WINDOWS".into(), "ON".into())); }
     if target.contains("linux") && !android { definitions.push(("LINUX".into(), "ON".into())); }
     if target.contains("apple") { definitions.push(("APPLE".into(), "ON".into())); }
+    if host == "x86_64-apple-darwin" && target == "aarch64-apple-darwin" {
+        // The vcpkg port triplet does not set the consuming project's architecture.
+        definitions.push(("CMAKE_OSX_ARCHITECTURES".into(), "arm64".into()));
+    }
     let ndk = if android {
         let ndk = android_ndk()?;
         let arch = env::var("CARGO_CFG_TARGET_ARCH")?;
