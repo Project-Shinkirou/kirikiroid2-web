@@ -387,6 +387,26 @@ the core directory. Ship `LICENSE`, `cpp/plugins/layerExImage/LICENSE.TXT`,
 `ui/cocos-studio/DroidSansFallback.LICENSE.txt` and the vcpkg
 `share/*/copyright` files of the installed dependencies with it.
 
+### Corresponding source and relinking
+
+The release links to the exact owner-repository commit recorded in
+`core.json` as `identity.adapter.commit`. Check out that commit and run
+`git submodule update --init --recursive`. Use `shinki/Cargo.lock` and the
+producer's `vcpkg.json`, `vcpkg-configuration.json`, and `vcpkg/ports/` to
+recover the selected ports, patches, and build configuration. `shinki/Cargo.lock`
+also pins CoreKit, whose `build/dependencies.toml` pins vcpkg.
+
+The FFmpeg overlay at `vcpkg/ports/ffmpeg/` pins `n3.3.9` and its SHA-512
+and applies the patches in that directory. The package's
+`licenses/kirikiroid2-web/vcpkg/ffmpeg/copyright` records the license selected
+by the actual build. To use a modified FFmpeg, add the patch to that port's
+patch list and rerun `python -B .shinki/core-ci.py --target TRIPLE
+--mode standalone --out WORK/report` with a fresh work directory on the target's build host
+(Linux x86-64 for Android). Replace the package's FFmpeg runtime files on
+shared-link targets, preserving their loader names. On static-link targets,
+use the rebuilt core from the `cargo.jsonl` report. Use the same build inputs
+for any other linked LGPL port and preserve the notices shipped in its package.
+
 ## Manual Release acceptance
 
 Acceptance runs only in the real Release Manager. The user selects the game,
