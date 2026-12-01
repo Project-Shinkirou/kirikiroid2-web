@@ -37,12 +37,12 @@ only. This approval does not extend to other packages, platforms or FMOD
 builds. The original historical Firelight EULA remains unavailable.
 
 Rebuilding and relinking:
-The corresponding ShinkiEMU sources bundle retains the exact original Cocos
-source archive, external dependency archive and vcpkg overlay recipes/patches
-used by this build. DownloadDeps.cmake verifies the external SHA512 above.
-Rebuild Cocos and the core with the supplied recipes and headers; reuse the
-original prebuilt FMOD input from that verified external archive. Packaging
-copies it as the ordinary file libfmod.so.6 and sets a relative $ORIGIN RUNPATH.
+The exact owner-repository revision recorded in core.json retains the Cocos
+vcpkg overlay recipes and patches. The overlay pins the Cocos source archive;
+DownloadDeps.cmake checks the external archive against the SHA512 above.
+Rebuild Cocos and the core with those recipes and headers, using the original
+prebuilt FMOD input from that verified external archive.
+Packaging copies it as libfmod.so.6 and sets a relative $ORIGIN RUNPATH.
 The packaged file's hash changes when RUNPATH is written. The archive,
 installed and packaged inputs retain identical executable .text bytes
 (SHA256 fb887600dc4117baf1744e4757c3971e86fb79dbb6bc40612b09d13da5216684).
