@@ -147,6 +147,9 @@ def prepare(target, mode, out):
         run(["sudo", "apt-get", "update"])
         run(["sudo", "apt-get", "install", "-y", "--no-install-recommends", *(ANDROID_PACKAGES if android else LINUX_PACKAGES).split()])
         if not android:
+            # Meson uses the Actions Python, not Ubuntu's Python with apt packages.
+            run([sys.executable, "-m", "pip", "install", "--disable-pip-version-check",
+                 "--no-input", "Jinja2==3.1.6"], env=env)
             seed_linux_libmount(env["SHINKI_EMU_WORK_ROOT"])
     if ci and host == "Darwin":
         run(["brew", "install", *APPLE_PACKAGES.split()])
