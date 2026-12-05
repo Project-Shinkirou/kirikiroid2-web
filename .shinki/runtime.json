@@ -1,0 +1,10 @@
+{
+  "display_name": "KiriKiri2",
+  "android_context": "required",
+  "implementations": [
+    {
+      "plugin_id": "kirikiroid2-web",
+      "family_id": "krkr"
+    }
+  ]
+}

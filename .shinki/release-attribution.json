@@ -1,6 +1,6 @@
 {
-  "adapter_branch": "shinki-common63",
-  "release_sequence": 6,
+  "adapter_branch": "shinki",
+  "release_sequence": 7,
   "upstream_identity": {
     "repo": "https://github.com/fenghengzhi/kirikiroid2-web",
     "ref_kind": "branch",
