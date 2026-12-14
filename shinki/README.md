@@ -217,7 +217,7 @@ embedded build it records the exit and unwinds the current frame with `EAbort`
 (the VM then stops with its silent exception). After that request the owner
 treats the unwinding as the end of the frame, stops its loop, tears the native
 session down normally and reports `SESSION_FINISHED` with flags 0. A later
-pause, resume or modal wait cannot replace FINISHED or FAILED, and `close()`
+modal wait cannot replace FINISHED or FAILED, and `close()`
 still returns OK. The same exceptions without an exit request remain failures.
 This state machine lives in `native/NativeLifecycle.h`.
 
