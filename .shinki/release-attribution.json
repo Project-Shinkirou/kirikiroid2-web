@@ -1,10 +1,10 @@
 {
   "adapter_branch": "shinki",
-  "release_sequence": 7,
+  "release_sequence": 8,
   "upstream_identity": {
     "repo": "https://github.com/fenghengzhi/kirikiroid2-web",
     "ref_kind": "branch",
     "ref_name": "web",
-    "commit": "2028cbccaa91498bd36f270d349ae711d0e8fed3"
+    "commit": "443ccb37b181cebe2cdc4472f0aa8c58b88ed51e"
   }
 }

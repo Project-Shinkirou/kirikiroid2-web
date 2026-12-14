@@ -170,7 +170,7 @@ backend is introduced.
 ## Source provenance
 
 - Upstream repository: `fenghengzhi/kirikiroid2-web`, `web` branch
-  `2028cbccaa91498bd36f270d349ae711d0e8fed3`, merged over the retained
+  `443ccb37b181cebe2cdc4472f0aa8c58b88ed51e`, merged over the retained
   native repair and ShinkiEMU integration history.
 - Hosted fork: `https://github.com/Project-Shinkirou/kirikiroid2-web`, branch `shinki`.
   The adaptation contains this `shinki/` directory (C++ adapter under `native/`,
