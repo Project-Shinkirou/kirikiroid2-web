@@ -1,7 +1,7 @@
 # shinki-emu-kirikiroid2-web
 
 ShinkiEMU native core (plugin `kirikiroid2-web`). Shared builds export the C
-ABI v3 entry `shinki_emu_query`. Android shared builds export only that entry.
+ABI v4 entry `shinki_emu_query`. Android shared builds export only that entry.
 Desktop and static builds keep `shinki_emu_kirikiroid2_web_query` as their
 uniquely named linked entry. The Rust adapter exposes `query` and `QUERY`.
 The native owner schedules the original VM and Cocos/OpenGL renderer.
@@ -139,7 +139,7 @@ runs through a uniquely named explicit initializer, not a second exported
 `RegisterNatives` tables with their original signatures.
 
 The static host calls `initialize_android` before registry initialization. The
-dynamic core binds the process Java VM and Application global through ABI v3
+dynamic core binds the process Java VM and Application global through ABI v4
 `AndroidContextV1` on explicit activation. It registers its private natives
 and initializes the Java services only when opening a game. Discovery and
 installation do not load the module. The APK uses either the static core or
@@ -185,8 +185,8 @@ backend is introduced.
   private data symbol from a DLL.
 - `layerExImage`: `23a9214f9b6e9bc3267b964707efa269c041b919`, compiled unchanged.
 - `native/include/shinki_emu.h` is the generated shared header of
-  `shinki-emu-abi` at ShinkiEMU `cb8d9dd22d7d0ab129085b324c94d6dc81fa19e3`
-  (ABI v3). Cargo pins the shared ABI and build helper revisions in
+  `shinki-emu-abi` at CoreKit `86b061971e5cd4e6a249e9d159ab939128d3d086`
+  (ABI v4). Cargo pins the shared ABI and build helper revisions in
   `Cargo.toml`; copy the header again whenever the ABI header changes,
   rather than editing this vendored copy independently.
 

@@ -519,12 +519,6 @@ ShinkiEmuStatus input(ShinkiEmuSession handle, const ShinkiEmuInputEvent *events
         s.wake.notify_all();
     });
 }
-ShinkiEmuStatus control(ShinkiEmuSession handle, uint32_t, ShinkiEmuError *e) noexcept {
-    return boundary(e, [&] {
-        (void)session(handle);
-        require(false, "KRKR_CONTROL_UNSUPPORTED", ShinkiEmuUNSUPPORTED);
-    });
-}
 ShinkiEmuStatus state(ShinkiEmuSession handle, ShinkiEmuSessionState *out, ShinkiEmuError *e) noexcept {
     if(out) *out = {};
     return boundary(e, [&] { auto &s = session(handle); require(out, "KRKR_STATE_NULL"); std::lock_guard<std::mutex> lock(s.mutex); *out = {s.lifecycle.phase(), 0, 1, s.output_epoch, s.failure_error}; });
@@ -564,6 +558,16 @@ ShinkiEmuStatus android_context(void *vm, void *application, ShinkiEmuError *e) 
 ShinkiEmuStatus extension(ShinkiEmuBytes name, uint32_t version, const void **out) noexcept {
     if(!out) return ShinkiEmuINVALID_ARGUMENT;
     *out = nullptr;
+    if (version == 1 && name.data) {
+        const std::string_view key(reinterpret_cast<const char *>(name.data), name.len);
+        static const ShinkiEmuDiagnosticsSinkV1 diagnostics_api{{sizeof(diagnostics_api), 1}, initialize};
+        static const ShinkiEmuProbeV1 probe_api{{sizeof(probe_api), 1}, probe};
+        static const ShinkiEmuCpuFrameV1 frame_api{{sizeof(frame_api), 1}, frame};
+        if (key == "shinki.emu.diagnostics") *out = &diagnostics_api;
+        if (key == "shinki.emu.probe") *out = &probe_api;
+        if (key == "shinki.emu.cpu_frame") *out = &frame_api;
+        if (*out) return ShinkiEmuOK;
+    }
 #if defined(__ANDROID__) && !defined(SHINKI_EMU_STATIC_CORE)
     constexpr std::string_view id = "shinki.emu.android_context";
     if(version == ShinkiEmuANDROID_CONTEXT_VERSION && name.len == id.size() && name.data &&
@@ -575,7 +579,9 @@ ShinkiEmuStatus extension(ShinkiEmuBytes name, uint32_t version, const void **ou
 #endif
     return ShinkiEmuUNSUPPORTED;
 }
-const ShinkiEmuCoreApi api{{sizeof(ShinkiEmuCoreApi), ShinkiEmuABI_VERSION}, initialize, describe, probe, open, input, control, state, frame, cancel, close, extension};
+const ShinkiEmuCoreApi api{
+    {sizeof(ShinkiEmuCoreApi), ShinkiEmuABI_VERSION}, ShinkiEmuCORE_LAYOUT,
+    describe, open, input, state, cancel, close, extension};
 }
 #if defined(SHINKI_EMU_STATIC_CORE) && defined(__ANDROID__)
 extern "C" ShinkiEmuStatus shinki_emu_kirikiroid2_web_set_resource_root(const uint8_t *path, size_t length) noexcept {
