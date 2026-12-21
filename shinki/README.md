@@ -185,7 +185,7 @@ backend is introduced.
   private data symbol from a DLL.
 - `layerExImage`: `23a9214f9b6e9bc3267b964707efa269c041b919`, compiled unchanged.
 - `native/include/shinki_emu.h` is the generated shared header of
-  `shinki-emu-abi` at CoreKit `86b061971e5cd4e6a249e9d159ab939128d3d086`
+  `shinki-emu-abi` at CoreKit `e1de471b7ae6c54a6c1e7fe1b9f1f27cec92d922`
   (ABI v4). Cargo pins the shared ABI and build helper revisions in
   `Cargo.toml`; copy the header again whenever the ABI header changes,
   rather than editing this vendored copy independently.
