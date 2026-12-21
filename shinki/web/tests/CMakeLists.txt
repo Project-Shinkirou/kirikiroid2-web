@@ -1,0 +1,12 @@
+cmake_minimum_required(VERSION 3.28)
+set(WEB ON)
+# Mirror only the target name and JSPI option consumed by attach.cmake.
+project(krkr2 C)
+if(NOT EMSCRIPTEN OR NOT PREFIX OR NOT CMAKE_PROJECT_krkr2_INCLUDE)
+  message(FATAL_ERROR "Use the isolated Emscripten SDK and specify PREFIX and the owner include")
+endif()
+add_executable(krkr2 zlib.c)
+target_include_directories(krkr2 PRIVATE "${PREFIX}/include")
+target_link_libraries(krkr2 PRIVATE "${PREFIX}/lib/libz.a")
+target_compile_options(krkr2 PRIVATE -pthread -fwasm-exceptions)
+target_link_options(krkr2 PRIVATE -pthread -fwasm-exceptions -sJSPI=1 -sEXIT_RUNTIME=1 -sASSERTIONS=2 "SHELL:-s JSPI_EXPORTS=['krkr2_main_loop_tick']")

@@ -1,0 +1,112 @@
+<!doctype html>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<body><button id="resume">Resume audio</button><br>
+<script type="module">
+import {instantiate} from './core-loader.js'
+const bytes = async name => (await fetch(name)).arrayBuffer()
+const pkg = {
+  glue: await bytes('glue.mjs'), wasm: await bytes('index.wasm'),
+  adapter: await bytes('adapter.js')
+}
+const paths = ['startup.tjs','tone.wav']
+const files = await Promise.all(paths.map(async p => new File([await bytes(p)], p)))
+const config = {paths, files, width:640, height:480, saves:[], settings:{}, display:{passes:[]}}
+window.probeInstall = async () => {
+  const {default:init,repository_entry} = await import('./pkg/shinki_emu_manager_web.js')
+  await init()
+  const {install} = await import('./catalog.js')
+  const body = new Uint8Array(await bytes('cores.json'))
+  const entry = JSON.parse(new TextDecoder().decode(body)).entries[0]
+  const results = []
+  try { results.push(repository_entry(body)) } catch (error) { results.push(String(error)) }
+  try {
+    await install({url:location.origin,id:'local'},entry)
+    results.push('accepted')
+  } catch (error) { results.push(String(error)) }
+  return results
+}
+window.probeWorker = async () => {
+  const worker = new Worker('worker.js', {type:'module'})
+  const canvas = new OffscreenCanvas(640,480)
+  try {
+    return await new Promise((resolve,reject) => {
+      worker.onmessage = ({data}) => {
+        if (['error','started'].includes(data.type)) resolve(data)
+      }
+      worker.onerror = event => reject(Error(event.message))
+      setTimeout(() => reject(Error('Worker timeout')), 20000)
+      worker.postMessage({type:'start',...pkg,...config,canvas},[canvas])
+    })
+  } finally { worker.terminate() }
+}
+let game, writes
+window.savedSize = async () => {
+  await writes
+  const dir = await game.handle.getDirectoryHandle('savedata')
+  return (await (await dir.getFileHandle('probe.txt')).getFile()).size
+}
+window.launch = async () => {
+  const {default:init} = await import('./pkg/shinki_emu_manager_web.js')
+  await init()
+  const {mount,list} = await import('./storage.js')
+  game = {id:'synthetic',handle:await navigator.storage.getDirectory()}
+  const storage = await mount(game,await list(game.handle),['savedata/'])
+  writes = Promise.resolve()
+  const persist = (path,bytes) => { writes = writes.then(() => storage.persist(path,bytes)) }
+  const {module,query,adapter} = await instantiate(pkg)
+  const runtime = module.instance()
+  const canvas = document.createElement('canvas')
+  canvas.id='canvas'; canvas.width=640; canvas.height=480
+  document.body.append(canvas)
+  const session = await adapter.open(module,query,{
+    ...config,canvas,saves:storage.saves,
+    readSurface:() => { throw Error('No capture requested') },
+    write:persist,
+    remove:path=>persist(path,null)
+  })
+  window.runtime = runtime
+  window.session = session
+  return [session.info, runtime.module._web_state(), runtime.loop.completed]
+}
+window.drive = async () => {
+  for (let i=0; i<20; ++i) {
+    await new Promise(requestAnimationFrame)
+    await session.step()
+  }
+  return runtime.loop.completed
+}
+window.clickGame = () => {
+  session.input(1,320,240)
+  session.input(2,320,240,1)
+  session.input(3,320,240,1)
+}
+window.level = async () => {
+  const {audioCtx, gain} = runtime.audio()
+  const analyser = audioCtx.createAnalyser()
+  gain.connect(analyser)
+  const samples = new Float32Array(analyser.fftSize)
+  let peak=0
+  for(let i=0;i<60 && !peak;i++) {
+    await new Promise(requestAnimationFrame)
+    analyser.getFloatTimeDomainData(samples)
+    peak=Math.max(...samples.map(Math.abs))
+  }
+  gain.disconnect(analyser)
+  return [audioCtx.state,peak]
+}
+window.finish = async () => {
+  const context=runtime.audio().audioCtx
+  const frame = session.step()
+  if (!frame || session.step() || session.pollEvent()) throw Error('Bad frame scheduling')
+  const closing = session.requestClose()
+  if (session.pollEvent()) throw Error('Early close notification')
+  await closing
+  if ('VLFS' in globalThis) throw Error('Mount still active')
+  const result = [session.pollEvent()?.kind, runtime.module._web_state(),
+    runtime.loop.completed,context.state,await runtime.module._web_close()]
+  document.querySelector('canvas').remove()
+  return result
+}
+window.ready=true
+</script>

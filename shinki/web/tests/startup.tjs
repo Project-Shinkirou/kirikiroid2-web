@@ -1,0 +1,17 @@
+var win = new Window();
+win.setInnerSize(320,240);
+class ProbeLayer extends Layer {
+    function ProbeLayer(w) {
+        super.Layer(w, null);
+        setSize(320,240);
+        fillRect(0,0,320,240,0xffc02040);
+        visible = true;
+    }
+    function onMouseDown(x,y,button,shift) {
+        fillRect(0,0,320,240,0xff20c040);
+        win.caption = "INPUT_DONE";
+    }
+}
+var probe = new ProbeLayer(win);
+win.caption = "SYNTHETIC_READY";
+win.visible = true;

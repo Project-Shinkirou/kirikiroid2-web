@@ -1,0 +1,65 @@
+<!doctype html>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<canvas id="canvas" width="640" height="480"></canvas>
+<script src="vlfs.js"></script>
+<script type="module">
+import {frameOwner} from './frame.js'
+async function get(name) {
+  const response = await fetch(name)
+  if (!response.ok) throw Error(name)
+  return response
+}
+async function boot() {
+  if (!crossOriginIsolated) throw Error('Expected COOP/COEP')
+  await VLFS.init()
+  await VLFS.registerZipBlob(await (await get('assets.zip')).blob(), {stripPrefix:''})
+  VLFS.registerOverlayFile('/game/startup.tjs',
+    new Uint8Array(await (await get('startup.tjs')).arrayBuffer()))
+  if (location.search === '?host') {
+    VLFS.registerOverlayFile('/game/tone.wav',
+      new Uint8Array(await (await get('tone.wav')).arrayBuffer()))
+  }
+  const owner = frameOwner(await (await get('index.wasm')).arrayBuffer())
+  globalThis.Module = {
+    canvas: document.querySelector('canvas'), noExitRuntime: true,
+    preRun: [() => FS.mkdir('/savedata')],
+    instantiateWasm: owner.instantiateWasm
+  }
+  const script = document.createElement('script')
+  script.src = 'index.js'
+  document.head.append(script)
+  await owner.registered
+  const first = owner.step()
+  if (!await owner.step().then(() => false, () => true)) throw Error('Reentrant frame')
+  await first
+  if (location.search === '?host') {
+    const {serveFrames} = await import('./document-host.js')
+    const worker = new Worker('./scheduler.js')
+    const {port1, port2} = new MessageChannel()
+    const dispose = serveFrames(owner, port1, async () => {
+      const context = AL.currentCtx.audioCtx
+      await context.close()
+      if (context.state !== 'closed') throw Error('Audio still open')
+    })
+    const request = (data, transfer=[]) => new Promise((resolve,reject) => {
+      const timer = setTimeout(() => reject(Error('Scheduler timeout at '+owner.completed+' '+globalThis.AL?.currentCtx?.audioCtx?.state)), 12000)
+      worker.onerror = e => reject(Error(e.message))
+      worker.onmessage = ({data}) => {
+        clearTimeout(timer)
+        if (!data.ok) reject(Error(data.error))
+        else resolve()
+      }
+      worker.postMessage(data, transfer)
+    })
+    await request(port2, [port2])
+    globalThis.drive = async frames => {
+      await request(frames)
+      if (!frames) { dispose(); worker.terminate() }
+      return owner.completed
+    }
+  }
+  globalThis.owner = owner
+}
+boot().catch(e => {globalThis.failure = String(e)})
+</script>
