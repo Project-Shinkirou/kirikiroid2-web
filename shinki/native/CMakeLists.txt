@@ -68,3 +68,15 @@ target_compile_features(shinki_emu_kirikiroid2_web_lifecycle_test PRIVATE cxx_st
 set_target_properties(shinki_emu_kirikiroid2_web_lifecycle_test PROPERTIES
     ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/$<0:>")
 add_dependencies(shinki_emu_kirikiroid2_web shinki_emu_kirikiroid2_web_lifecycle_test)
+
+# A matching sibling CoreKit supplies the optional, header-only frame pool.
+set(SHINKI_COREKIT_INCLUDE "${CMAKE_CURRENT_SOURCE_DIR}/../../../CoreKit/Source/SDK/include"
+    CACHE PATH "CoreKit producer helpers")
+if(EXISTS "${SHINKI_COREKIT_INCLUDE}/shinki_cpu_pool.hpp")
+    foreach(_pool_target IN ITEMS shinki_emu_kirikiroid2_web shinki_emu_kirikiroid2_web_link_plan)
+        if(TARGET ${_pool_target})
+            target_include_directories(${_pool_target} PRIVATE "${SHINKI_COREKIT_INCLUDE}")
+            target_compile_definitions(${_pool_target} PRIVATE SHINKI_SHARED_CPU_POOL=1)
+        endif()
+    endforeach()
+endif()
