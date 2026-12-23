@@ -275,6 +275,7 @@ struct Session {
                 {
                     std::unique_lock<std::mutex> lock(mutex);
                     wake.wait_for(lock, std::chrono::nanoseconds(native->frame_interval_ns()), [&] { return stopping() || !input.empty(); });
+                    if(stopping()) break;
                     input.swap(pending);
                 }
                 events.clear();

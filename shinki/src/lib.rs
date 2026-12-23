@@ -84,6 +84,7 @@ mod lifecycle {
         fn shinki_krkr_lifecycle_test_end(lifecycle: *mut c_void, status: Status);
         fn shinki_krkr_lifecycle_test_close_status(failure: Status) -> Status;
         fn shinki_krkr_lifecycle_test_frame(thrown: u32, exit_requested: u32) -> u32;
+        fn shinki_krkr_lifecycle_test_cancel(thrown: u32, stopping: u32) -> Status;
     }
 
     /// `NativeSession::advance` result states.
@@ -94,6 +95,18 @@ mod lifecycle {
     const EABORT: u32 = 1;
     const VM_SILENT: u32 = 2;
     const OTHER: u32 = 3;
+
+    #[test]
+    fn only_requested_vm_interrupts_are_cancellation() {
+        let status = |thrown, stopping| unsafe {
+            shinki_krkr_lifecycle_test_cancel(thrown, stopping)
+        };
+        assert_eq!(status(NO_THROW, 1), shinki_emu_abi::OK);
+        assert_eq!(status(VM_SILENT, 1), shinki_emu_abi::CANCELLED);
+        assert_eq!(status(VM_SILENT, 0), shinki_emu_abi::PANICKED);
+        assert_eq!(status(EABORT, 1), shinki_emu_abi::PANICKED);
+        assert_eq!(status(OTHER, 1), shinki_emu_abi::PANICKED);
+    }
 
     struct Lifecycle(*mut c_void);
     impl Lifecycle {

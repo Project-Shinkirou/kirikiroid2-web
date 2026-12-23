@@ -6,6 +6,18 @@
 #include <utility>
 
 namespace shinki::krkr {
+// TJS interrupts script execution with its silent exception when the host
+// cancels. Only interpret it as cancellation while the stop source is set.
+template<class Silent, class Stopping, class Work>
+void run_cancellable(Stopping &&stopping, Work &&work) {
+    try {
+        std::forward<Work>(work)();
+    } catch(const Silent &) {
+        if(!stopping()) throw;
+        throw NativeCancelled();
+    }
+}
+
 // Host-visible session phase. The original exit paths (System.exit,
 // System.terminate, the main-window close accepted by onCloseQuery, and the
 // exit after an error dialog) all end in TVPExitApplication, which the embedded

@@ -256,6 +256,9 @@ void NativeSession::boot(const ShinkiKrkrBootOptions &options) {
     scene->unschedule("launch");
     TVPGlobalPreferenceForm::Initialize();
     if(!scene->startupFrom(game)) throw std::runtime_error("SHINKI_EMU_KRKR_NATIVE_GAME_START");
+    // Cold archive and script initialization can take several seconds before
+    // the first texture. Keep pumping the director and polling cancellation.
+    constexpr auto canvas_timeout = std::chrono::seconds(30);
     const auto started = std::chrono::steady_clock::now();
     const auto initial_wait = modal_->owner_waiting();
     auto previous = started;
@@ -263,7 +266,7 @@ void NativeSession::boot(const ShinkiKrkrBootOptions &options) {
     while(!texture_ && !exited_) {
         const auto now = std::chrono::steady_clock::now();
         const auto waiting = modal_->owner_waiting();
-        if(now - started - (waiting - initial_wait) >= std::chrono::seconds(5))
+        if(now - started - (waiting - initial_wait) >= canvas_timeout)
             throw std::runtime_error("SHINKI_EMU_KRKR_NATIVE_GAME_CANVAS_TIMEOUT");
         tick(std::chrono::duration<float>(now - previous - (waiting - previous_wait)).count());
         previous = now;
@@ -271,6 +274,11 @@ void NativeSession::boot(const ShinkiKrkrBootOptions &options) {
         if(!texture_ && !exited_) std::this_thread::sleep_for(std::chrono::milliseconds(1));
     }
     if(exited_ || !texture_) throw std::runtime_error("SHINKI_EMU_KRKR_NATIVE_EXIT_BEFORE_CANVAS");
+    const auto elapsed = std::chrono::steady_clock::now() - started;
+    const auto modal_time = modal_->owner_waiting() - initial_wait;
+    spdlog::info("SHINKI_EMU_KRKR_CANVAS active_ms={} modal_ms={}",
+        std::chrono::duration_cast<std::chrono::milliseconds>(elapsed - modal_time).count(),
+        std::chrono::duration_cast<std::chrono::milliseconds>(modal_time).count());
     if(TVPGetRenderManager()->IsSoftware()) throw std::runtime_error("SHINKI_EMU_KRKR_NATIVE_GPU_REQUIRED");
     const auto info = frame_info();
     spdlog::info("SHINKI_EMU_KRKR_NATIVE_READY raster={}x{} stage={}x{} stride={} focused={} renderer={}",
@@ -317,9 +325,11 @@ ShinkiKrkrAdvanceResult NativeSession::advance(std::uint64_t elapsed, const Shin
     if(!exited_) {
         // An exit requested during this frame ends it by unwinding; the
         // result below then reports the finished game to the owner.
-        absorb_exit_unwind<EAbort, TJS::eTJSSilent>([this] { return exited_.load(); }, [&] {
-            for(std::uint32_t i = 0; i < count; ++i) input_.apply(events[i]);
-            tick(static_cast<float>(static_cast<double>(elapsed) / 1000000000.0));
+        run_cancellable<TJS::eTJSSilent>([this] { return callbacks_.is_cancelled(callbacks_.context); }, [&] {
+            absorb_exit_unwind<EAbort, TJS::eTJSSilent>([this] { return exited_.load(); }, [&] {
+                for(std::uint32_t i = 0; i < count; ++i) input_.apply(events[i]);
+                tick(static_cast<float>(static_cast<double>(elapsed) / 1000000000.0));
+            });
         });
     }
     ShinkiKrkrAdvanceResult result{};
@@ -337,7 +347,15 @@ void NativeSession::shutdown() {
         try { call(); } catch(...) { if(!failure) failure = std::current_exception(); }
     };
     if(texture_) { cleanup([&] { texture_->Release(); }); texture_ = nullptr; }
-    if(installed_ && !TVPSystemUninitCalled) cleanup([] { TVPSystemUninit(); });
+    if(installed_ && !TVPSystemUninitCalled) cleanup([this] {
+        // TVPSystemUninit drains workers and runs all finalizers before
+        // rethrowing. A VM stop here must not skip the remaining GL cleanup.
+        try {
+            TVPSystemUninit();
+        } catch(const TJS::eTJSSilent &) {
+            if(!exited_ && !callbacks_.is_cancelled(callbacks_.context)) throw;
+        }
+    });
     if(installed_) cleanup([] { delete Application; Application = nullptr; });
     cleanup([] { TVPReleaseAudioRenderer(); });
     if(launched_) {

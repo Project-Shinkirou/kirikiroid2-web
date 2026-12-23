@@ -13,6 +13,20 @@ struct Silent {};
 }
 
 extern "C" {
+std::uint32_t shinki_krkr_lifecycle_test_cancel(std::uint32_t thrown, std::uint32_t stopping) noexcept {
+    try {
+        shinki::krkr::run_cancellable<Silent>([&] { return stopping != 0; }, [&] {
+            if(thrown == 1) throw Abort{};
+            if(thrown == 2) throw Silent{};
+            if(thrown == 3) throw std::runtime_error("frame");
+        });
+        return ShinkiEmuOK;
+    } catch(const NativeCancelled &) {
+        return ShinkiEmuCANCELLED;
+    } catch(...) {
+        return ShinkiEmuPANICKED;
+    }
+}
 std::uint32_t shinki_krkr_text_test_validate(const char *text, std::size_t bytes) noexcept {
     return shinki::krkr::valid_utf8(text, bytes);
 }
